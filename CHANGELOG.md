@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.2
+
+- Extend the declared Nextcloud compatibility range to Nextcloud 34 and 35, keeping the minimum at Nextcloud 31.
+- Confirm the code base against the Nextcloud 35 platform changes (PHP 8.3 baseline, removed front-end aliases, removed back-end APIs, database requirements); no functional changes.
+- Preserve the existing TeamTrip iOS synchronization contract, OCS routes, snapshot format and permission semantics.
+
 ## 0.2.1
 
 - Rebuild the mobile trip overview with consistently left-aligned labels, compact rows and predictable spacing independent of Nextcloud theme defaults.
