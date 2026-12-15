@@ -1,0 +1,16 @@
+/* TeamTrip 0.4.0 web management, mobile scrolling. */
+/* Revision 2026-12-15-0400-r3: the fixed-height scroll container #content
+ * is measured against 100vh, which on iOS and Android includes the area
+ * behind the browser toolbars. Scrolling happens inside the container, so
+ * those toolbars never collapse and the bottom of the container stays
+ * hidden behind them: in the mobile view the last form controls of the
+ * settings screen (add traveler) could not be scrolled into view. The
+ * dynamic viewport unit dvh measures the actually visible viewport instead;
+ * engines without dvh support drop these declarations and keep the vh
+ * based rules of the earlier chain files (style.css, teamtrip-0200-r5.css).
+ * The safe-area inset keeps the container clear of the iPhone home
+ * indicator when the toolbars are collapsed. */
+#content {
+    height: calc(100dvh - var(--header-height, 50px) - env(safe-area-inset-bottom, 0px)) !important;
+    max-height: calc(100dvh - var(--header-height, 50px) - env(safe-area-inset-bottom, 0px)) !important;
+}

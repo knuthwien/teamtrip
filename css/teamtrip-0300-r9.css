@@ -1,0 +1,411 @@
+/* TeamTrip 0.3.0 web management: create, delete and manage trip data. */
+/* Revision 2026-12-05-r9: the trip title input now fills its row up to the
+ * currency field (higher specificity beats the generic width rule), and the
+ * displayed amounts are formatted according to the installation language.
+ * Amount formatting itself is template work in trip.php; this revision only
+ * fixes the title field width. Based on r8 (three-row create form). */
+
+/* Create panel on the overview page. The white card itself comes from the
+ * teamtrip-panel class, which also styles the trips list cards. */
+.teamtrip-create-panel {
+    margin-top: 1.5rem;
+}
+
+.teamtrip-create-card {
+    min-width: 0;
+}
+
+/* Compact inline form: two rows on wide screens, wrapping on small ones. */
+.teamtrip-create-form {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.teamtrip-create-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: stretch;
+    width: 100%;
+}
+
+.teamtrip-create-field {
+    flex: 0 1 auto;
+    display: flex;
+    align-items: center;
+    min-width: 0;
+}
+
+.teamtrip-create-field-title {
+    flex: 1 1 20rem;
+}
+
+/* Higher specificity (0,2,1) so this rule wins over the generic
+ * .teamtrip-create-field input { width: auto; } below. flex-grow makes the
+ * title input fill the remaining space in its row, up to the currency. */
+.teamtrip-create-field.teamtrip-create-field-title input {
+    flex: 1 1 auto;
+    min-width: 0;
+    width: 100%;
+}
+
+.teamtrip-create-field input,
+.teamtrip-create-field select {
+    width: auto;
+}
+
+.teamtrip-create-field input[type="datetime-local"] {
+    min-width: 15rem;
+}
+
+/* Both labeled date fields share the second create row and grow evenly. */
+.teamtrip-create-field-date {
+    flex: 1 1 16rem;
+}
+
+.teamtrip-create-field-timezone select {
+    min-width: 13rem;
+}
+
+.teamtrip-create-field select {
+    min-width: 6rem;
+}
+
+/* Visible labels next to the three dropdowns of the second row. */
+.teamtrip-create-field-labeled {
+    gap: 0.5rem;
+}
+
+.teamtrip-create-field-labeled label {
+    white-space: nowrap;
+    color: var(--color-text-maxcontrast, #777777);
+}
+
+.teamtrip-create-button {
+    flex: 0 0 auto;
+}
+
+/* Uniform form controls. */
+.teamtrip-create-form input,
+.teamtrip-create-form select,
+.teamtrip-manage-form input,
+.teamtrip-manage-form select,
+.teamtrip-budget-form input,
+.teamtrip-budget-form select {
+    box-sizing: border-box;
+    min-height: 40px;
+    margin: 0;
+    border: 1px solid var(--color-border-maxcontrast, #888888);
+    border-radius: 10px;
+    padding: 0 10px;
+    background: var(--color-main-background, #ffffff);
+    color: var(--color-main-text, #222222);
+    font: inherit;
+}
+
+/* Inline entity management: each entry is a compact tile holding the
+ * manage form (icon and name in one row, save/remove below). */
+.teamtrip-manage-tile-list {
+    display: grid !important;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)) !important;
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none !important;
+}
+
+.teamtrip-manage-tile-list > li {
+    display: block !important;
+    grid-template-columns: none !important;
+    gap: 0;
+    align-items: initial;
+    min-height: 0;
+    box-sizing: border-box;
+    padding: 12px;
+}
+
+.teamtrip-person-main {
+    min-width: 0;
+}
+
+.teamtrip-manage-row {
+    display: flex;
+    gap: 0.5rem;
+    align-items: stretch;
+    width: 100%;
+}
+
+/* The name field takes all remaining width next to the icon button. */
+.teamtrip-manage-row input[type="text"] {
+    flex: 1 1 10rem;
+    width: auto;
+    min-width: 0;
+}
+
+.teamtrip-manage-row .teamtrip-small-button {
+    flex: 0 0 auto;
+}
+
+.teamtrip-manage-actions {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-start;
+    margin-top: 0.5rem;
+    width: 100%;
+}
+
+/* Equal-width save and remove buttons inside the manage tile. */
+.teamtrip-manage-tile-list .teamtrip-manage-actions .teamtrip-small-button {
+    flex: 1 1 0;
+}
+
+/* The budgets form keeps a single natural-width save button. */
+.teamtrip-budget-form .teamtrip-manage-actions {
+    justify-content: flex-end;
+}
+
+/* Add forms below the entity lists. */
+.teamtrip-manage-add {
+    margin-top: 1rem;
+    border-top: 1px solid var(--color-border);
+    padding-top: 1rem;
+}
+
+/* Icon picker: a button showing the current icon opens a popover
+ * with full-text search over all available symbols. The wrapper is a
+ * flex container so the button stretches to the full row height and
+ * therefore sits exactly level with the name field next to it. */
+.teamtrip-symbol-picker {
+    position: relative;
+    flex: 0 0 auto;
+    display: flex;
+}
+
+.teamtrip-icon-current {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: auto;
+    min-height: 40px;
+    box-sizing: border-box;
+    margin: 0;
+    border: 1px solid var(--color-border-maxcontrast, #888888);
+    border-radius: 10px;
+    padding: 0;
+    background: var(--color-main-background, #ffffff);
+    font-size: 20px;
+    line-height: 1;
+    cursor: pointer;
+    align-self: stretch;
+}
+
+.teamtrip-icon-current:hover,
+.teamtrip-icon-current:focus-visible {
+    border-color: var(--color-primary-element);
+}
+
+.teamtrip-icon-menu {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    z-index: 900;
+    box-sizing: border-box;
+    min-width: 300px;
+    max-width: min(90vw, 340px);
+    border: 1px solid var(--color-border);
+    border-radius: 12px;
+    background: var(--color-main-background, #ffffff);
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.25);
+    padding: 0.6rem;
+}
+
+.teamtrip-icon-menu input[type="search"] {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 36px;
+    margin: 0 0 0.5rem;
+    border: 1px solid var(--color-border-maxcontrast, #888888);
+    border-radius: 8px;
+    padding: 0 8px;
+    background: var(--color-main-background, #ffffff);
+    color: var(--color-main-text, #222222);
+    font: inherit;
+}
+
+.teamtrip-icon-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(40px, 1fr));
+    gap: 0.4rem;
+    max-height: 240px;
+    overflow-y: auto;
+}
+
+/* Category tabs inside the icon menu. The first tab is active by default;
+ * the JavaScript toggles the is-active class and filters the grid. */
+.teamtrip-icon-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+    margin: 0 0 0.5rem;
+}
+
+.teamtrip-icon-tab {
+    box-sizing: border-box;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    padding: 2px 10px;
+    min-height: 28px;
+    background: var(--color-main-background, #ffffff);
+    color: var(--color-main-text, #222222);
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.teamtrip-icon-tab:hover,
+.teamtrip-icon-tab:focus-visible {
+    border-color: var(--color-primary-element);
+}
+
+.teamtrip-icon-tab.is-active {
+    border-color: var(--color-primary-element);
+    background: var(--color-primary-element-light, rgba(0, 122, 255, 0.12));
+}
+
+.teamtrip-symbol-option {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    box-sizing: border-box;
+    margin: 0;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    padding: 0;
+    background: var(--color-main-background, #ffffff);
+    font-size: 20px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.teamtrip-symbol-option[hidden] {
+    display: none;
+}
+
+.teamtrip-symbol-option:hover,
+.teamtrip-symbol-option:focus-visible {
+    border-color: var(--color-primary-element);
+}
+
+.teamtrip-symbol-option.is-selected {
+    border-color: var(--color-primary-element);
+    background: var(--color-primary-element-light, rgba(0, 122, 255, 0.12));
+}
+
+/* Budget form in the currencies section. */
+.teamtrip-budget-form {
+    margin-top: 1rem;
+    border-top: 1px solid var(--color-border);
+    padding-top: 1rem;
+    display: grid;
+    gap: 0.6rem;
+}
+
+.teamtrip-budget-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    font-weight: 400;
+}
+
+.teamtrip-budget-row label {
+    min-width: 0;
+}
+
+.teamtrip-budget-row input {
+    width: auto;
+    max-width: 10rem;
+    text-align: right;
+}
+
+/* Danger zone and conflict dialog. */
+.teamtrip-danger-panel {
+    border: 1px solid var(--color-error, #b33939);
+}
+
+.teamtrip-dialog-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.55);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+    padding: 1rem;
+}
+
+.teamtrip-dialog-backdrop[hidden] {
+    display: none;
+}
+
+.teamtrip-dialog {
+    background: var(--color-main-background, #ffffff);
+    color: var(--color-main-text, #222222);
+    border-radius: 12px;
+    padding: 1.25rem 1.5rem;
+    max-width: 32rem;
+    width: 100%;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.3);
+}
+
+.teamtrip-dialog h2 {
+    margin-top: 0;
+}
+
+.teamtrip-dialog-actions {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    margin-top: 1rem;
+}
+
+/* Search button on the overview page: exactly the height of the search
+ * field, overriding the inherited min-height from the 0.2.0 styles. */
+.teamtrip-search button {
+    height: 44px;
+    min-height: 44px;
+    line-height: 1;
+}
+
+@media (max-width: 640px) {
+    .teamtrip-manage-row {
+        flex-wrap: wrap;
+    }
+
+    .teamtrip-manage-row .teamtrip-small-button {
+        width: 100%;
+    }
+
+    .teamtrip-manage-row input[type="text"] {
+        flex: 1 1 100%;
+    }
+
+    .teamtrip-icon-menu {
+        min-width: 260px;
+    }
+
+    .teamtrip-dialog-actions {
+        justify-content: stretch;
+    }
+
+    .teamtrip-dialog-actions button {
+        flex: 1 1 auto;
+    }
+}

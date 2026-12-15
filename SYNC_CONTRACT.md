@@ -40,3 +40,28 @@ Before packaging a release candidate, verify with the existing iOS app:
 7. Existing 0.1.8 trips remain readable in the web interface and on iOS.
 
 Any change outside this contract requires an explicit compatibility review and must not be bundled into a GUI-only iteration.
+
+## Snapshot schema version 2 (0.4.0 sync release)
+
+The compatibility review for schema version 2 is `Phase3_Sync_0_4_0/DESIGN_CURRENCIES.md` (currency logic with TeamBill parity). It was approved and is implemented by Nextcloud 0.4.0 together with TeamTrip iOS 1.3 (Build 1). Version 2 extends the snapshot as follows; everything else keeps the version 1 meaning.
+
+- `schemaVersion` is `2`.
+- `trip.currencies`: optional list of the trip's additional currencies. Each entry carries the ISO-4217 `code` (three letters, different from the main currency), the conversion rate `rateToMain` (decimal number, decimal point, value of one unit of the currency expressed in the main currency: 1 USD = 0.92 EUR, conversion by multiplication) and the integer display `order`. The main currency (`trip.currencyCode`) implies the rate 1 and never appears in the list.
+- `item.currencyCode`: optional cost currency of an activity. A missing or empty value means the main currency, so version 1 snapshots and existing activities remain valid without migration.
+- `budgets` remain defined in the main currency.
+
+Frozen semantics of version 2:
+
+- Clients with currency support (iOS 1.3, web 0.4.0) accept versions 1 and 2 when reading and write version 2.
+- Clients without currency support accept only version 1. The rollout order is therefore binding: iOS 1.3 (TestFlight) must be delivered before the server is updated to 0.4.0, because a server that accepts and produces version 2 snapshots would otherwise block every current iOS device (the app rejects v2 downloads, and a v2 upload of an old build is rejected by the 0.4.0 guard as well).
+- `ApiController` accepts `schemaVersion` 1 and 2 and stores snapshots verbatim; summary fields (title, departure, arrival) and all permission, revision and conflict behavior are unchanged.
+- The web performs read-modify-write of the full snapshot, preserves unknown fields and lifts version 1 snapshots to version 2 on every write; new trips created on the server are written as version 2 with an empty currency list.
+- Conversion: `amountInMain = amount * rateToMain`. Costs without a configured rate contribute their raw amount to the main-currency totals and are reported as incomplete data; they are never silently dropped.
+- Currencies referenced by activities cannot be removed (the web blocks them like categories and payment modes, iOS blocks them in its currency manager).
+
+Additional regression checks for the 0.4.0 release candidate, on top of the list above:
+
+8. An iOS 1.3 device uploads a trip with additional currencies and per-activity cost currencies; the web displays codes, rates and the converted totals, and a subsequent web change (for example renaming a category) preserves `trip.currencies` and every `item.currencyCode`.
+9. A version 1 snapshot uploaded by an older iOS build or created before the release remains readable and editable in the web; the first web write lifts it to version 2 and iOS 1.3 accepts the result.
+10. A v2 upload to a 0.3.0 server still fails with HTTP 400 (the old build only accepts version 1), while a 0.4.0 server accepts both versions.
+11. Costs recorded in a currency without a rate are listed in the incomplete-data notice and keep their raw amount in the main-currency total.

@@ -1,0 +1,155 @@
+/* TeamTrip 0.4.0 web management: additional trip currencies (snapshot
+ * schema v2, TeamBill currency parity). */
+/* Revision 2026-12-05-0400-r1: the currencies section of the settings screen
+ * gains a main-currency block and a management list for the additional
+ * currencies, each entry with its ISO code, its conversion rate and the
+ * live formula "1 USD = 0.92 EUR". Entries referenced by activities keep
+ * the grayed-out "In use" button instead of a remove button. The trip
+ * detail screen shows the total converted to the main currency next to the
+ * per-currency totals and states the conversion in the cost summary.
+ * Based on teamtrip-0300-r13.css (loaded before this file). */
+/* Revision 2026-12-05-0400-r2: the main currency select moves from the
+ * budgets form up into the main-currency block at the top of the section,
+ * where the read-only display stood for managing users; the budgets form
+ * below only carries the budget amounts per category. */
+
+/* Main currency block at the top of the currencies & budgets section. */
+.teamtrip-main-currency-row {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-width: 0;
+}
+
+.teamtrip-main-currency-row .teamtrip-currency-symbol {
+    flex: 0 0 auto;
+}
+
+.teamtrip-main-currency-row .teamtrip-person-main {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.teamtrip-main-currency-row small {
+    display: block;
+}
+
+.teamtrip-currency-help {
+    color: var(--color-text-maxcontrast, #777777);
+}
+
+.teamtrip-main-currency-budget {
+    flex: 0 0 auto;
+    color: var(--color-text-maxcontrast, #777777);
+    white-space: nowrap;
+}
+
+/* Manageable main currency: the block at the top becomes a form; the
+ * select replaces the read-only code display, the save button aligns with
+ * the small buttons of the currency tiles below. */
+.teamtrip-main-currency-form .teamtrip-main-currency-label {
+    display: block;
+    font-weight: 600;
+}
+
+.teamtrip-main-currency-form select {
+    display: block;
+    width: 100%;
+    max-width: 16rem;
+    margin: 0.25rem 0;
+}
+
+.teamtrip-main-currency-form .teamtrip-small-button {
+    flex: 0 0 auto;
+}
+
+/* The "Additional currencies" heading shares the metrics of the section
+ * title rows used elsewhere on the screen. */
+.teamtrip-currency-panel .teamtrip-section-title-row {
+    margin-top: 1.5rem;
+}
+
+.teamtrip-currency-panel .teamtrip-section-title-row h3 {
+    margin: 0 0 0.25rem 0;
+}
+
+.teamtrip-currency-panel .teamtrip-section-title-row p {
+    margin: 0;
+}
+
+/* Currency code label replaces the select for entries that are referenced
+ * by activities: their code is fixed (changing it would orphan existing
+ * items), so it renders as plain text with the same height and padding as
+ * the form controls. */
+.teamtrip-currency-code-label {
+    display: inline-flex;
+    align-items: center;
+    box-sizing: border-box;
+    min-height: 40px;
+    padding: 0 10px;
+    border: 1px solid var(--color-border, #dbdbdb);
+    border-radius: 10px;
+    background: var(--color-background-dark, #f0f0f0);
+    color: var(--color-text-maxcontrast, #777777);
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+/* Inside the currency tiles the select takes the place of the name field,
+ * the rate input stays compact; both sit level in one row. */
+.teamtrip-manage-form[data-teamtrip-manage="currency"] .teamtrip-manage-row select,
+.teamtrip-manage-form[data-teamtrip-add="currency"] .teamtrip-manage-row select {
+    flex: 1 1 6rem;
+    width: auto;
+    min-width: 0;
+}
+
+.teamtrip-manage-form[data-teamtrip-manage="currency"] .teamtrip-manage-row input[name="rate"],
+.teamtrip-manage-form[data-teamtrip-add="currency"] .teamtrip-manage-row input[name="rate"] {
+    flex: 0 1 8rem;
+    width: auto;
+    min-width: 0;
+}
+
+/* Conversion formula and in-use note underneath the currency row. */
+.teamtrip-manage-hint {
+    margin-top: 0.375rem;
+    color: var(--color-text-maxcontrast, #777777);
+    font-size: 0.85em;
+}
+
+/* Total converted to the main currency on the trip detail overview, shown
+ * below the per-currency totals. */
+.teamtrip-total-main {
+    display: block;
+    width: 100%;
+    margin-top: 0.25rem;
+    color: var(--color-text-maxcontrast, #777777);
+    font-size: 0.9em;
+    text-align: right;
+}
+
+.teamtrip-total-main strong {
+    color: var(--color-text-light, #222222);
+}
+
+/* Narrow screens: the currency row wraps like the other manage rows. */
+@media (max-width: 660px) {
+    .teamtrip-main-currency-form .teamtrip-main-currency-row {
+        flex-wrap: wrap;
+    }
+
+    .teamtrip-main-currency-form select {
+        max-width: none;
+    }
+
+    .teamtrip-manage-form[data-teamtrip-manage="currency"] .teamtrip-manage-row select,
+    .teamtrip-manage-form[data-teamtrip-add="currency"] .teamtrip-manage-row select {
+        flex: 1 1 100%;
+    }
+
+    .teamtrip-manage-form[data-teamtrip-manage="currency"] .teamtrip-manage-row input[name="rate"],
+    .teamtrip-manage-form[data-teamtrip-add="currency"] .teamtrip-manage-row input[name="rate"] {
+        flex: 1 1 100%;
+    }
+}

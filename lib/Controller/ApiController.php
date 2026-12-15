@@ -194,7 +194,12 @@ class ApiController extends OCSController {
         } catch (\JsonException $e) {
             throw new OCSBadRequestException('Invalid snapshot JSON');
         }
-        if (!is_array($decoded) || (int)($decoded['schemaVersion'] ?? 0) !== 1 || !is_array($decoded['trip'] ?? null)) {
+        /* Snapshot schema v2 (TeamTrip 0.4.0, iOS 1.3) adds trip.currencies
+         * with their conversion rates and the optional item.currencyCode.
+         * Schema v1 snapshots remain fully supported; the server itself
+         * interprets only the summary fields and stores the rest verbatim. */
+        $schemaVersion = (int)($decoded['schemaVersion'] ?? 0);
+        if (!in_array($schemaVersion, [1, 2], true) || !is_array($decoded['trip'] ?? null)) {
             throw new OCSBadRequestException('Unsupported TeamTrip snapshot schema');
         }
         return $decoded;
