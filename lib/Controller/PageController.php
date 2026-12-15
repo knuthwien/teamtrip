@@ -14,6 +14,7 @@ use OCP\IRequest;
 use OCP\IURLGenerator;
 use OCP\IUserManager;
 use OCP\IUserSession;
+use OCP\L10N\IFactory;
 use OCP\Util;
 
 class PageController extends Controller {
@@ -24,6 +25,7 @@ class PageController extends Controller {
         private IUserManager $userManager,
         private IURLGenerator $urlGenerator,
         private TripRepository $repository,
+        private IFactory $l10nFactory,
     ) {
         parent::__construct($appName, $request);
     }
@@ -34,7 +36,8 @@ class PageController extends Controller {
         Util::addStyle('teamtrip', 'teamtrip-0200-r5');
         Util::addStyle('teamtrip', 'teamtrip-0200-r6');
         Util::addStyle('teamtrip', 'teamtrip-0201');
-
+        Util::addStyle('teamtrip', 'teamtrip-0300-r13');
+        Util::addScript('teamtrip', 'teamtrip-0300-r7');
         $uid = $this->userSession->getUser()?->getUID() ?? '';
         $scopeParam = $this->request->getParam('scope', 'all');
         $scope = is_scalar($scopeParam) ? strtolower(trim((string)$scopeParam)) : 'all';
@@ -105,6 +108,20 @@ class PageController extends Controller {
             }
             return $params === [] ? $indexUrl : $indexUrl . '?' . http_build_query($params);
         };
+        $userLanguage = 'en';
+        $user = $this->userSession->getUser();
+        if ($user !== null) {
+            $languageCode = $this->l10nFactory->getUserLanguage($user);
+            if (is_string($languageCode) && $languageCode !== '') {
+                $userLanguage = $languageCode;
+            }
+        }
+        $createApiUrlTemplate = $this->urlGenerator->linkToOCSRouteAbsolute('teamtrip.api.putTrip', [
+            'uuid' => 'UUIDPLACEHOLDER',
+        ]);
+        $tripUrlTemplate = $this->urlGenerator->linkToRouteAbsolute('teamtrip.page.trip', [
+            'uuid' => 'UUIDPLACEHOLDER',
+        ]);
         return new TemplateResponse('teamtrip', 'main', [
             'groups' => $groups,
             'counts' => $counts,
@@ -117,6 +134,9 @@ class PageController extends Controller {
                 'own' => $scopeUrl('own'),
                 'shared' => $scopeUrl('shared'),
             ],
+            'createApiUrlTemplate' => $createApiUrlTemplate,
+            'tripUrlTemplate' => $tripUrlTemplate,
+            'userLanguage' => $userLanguage,
         ]);
     }
 
@@ -127,11 +147,35 @@ class PageController extends Controller {
         Util::addStyle('teamtrip', 'teamtrip-0200-r6');
         Util::addStyle('teamtrip', 'teamtrip-0201');
         Util::addScript('teamtrip', 'teamtrip-0200-r6');
+        Util::addStyle('teamtrip', 'teamtrip-0300-r13');
+        Util::addScript('teamtrip', 'teamtrip-0300-r7');
+        /* The settings screen reuses the proven trip route with a screen
+         * query parameter instead of a dedicated route: a new route was not
+         * resolved by the target server (stale route caches) and answered
+         * with 404, while this route has been working since 0.1. */
+        $screenParam = $this->request->getParam('screen', 'trip');
+        $screen = is_scalar($screenParam) && strtolower(trim((string)$screenParam)) === 'settings'
+            ? 'settings'
+            : 'trip';
+        $params = $this->tripParams($uuid, $screen);
+        if ($params === null) {
+            return new NotFoundResponse();
+        }
+        return new TemplateResponse('teamtrip', $screen === 'settings' ? 'settings' : 'trip', $params);
+    }
+
+    /**
+     * Shared view data for the trip detail screen and its settings screen.
+     * The $page argument decides which screen the share notices redirect
+     * back to; the settings screen owns the share forms, the detail screen
+     * links to it.
+     */
+    private function tripParams(string $uuid, string $page): ?array {
         $uid = $this->userSession->getUser()?->getUID() ?? '';
         $role = $this->repository->roleFor($uuid, $uid);
         $row = $this->repository->find($uuid);
         if ($role === null || $row === null) {
-            return new NotFoundResponse();
+            return null;
         }
 
         $snapshot = json_decode((string)$row['snapshot'], true);
@@ -147,8 +191,11 @@ class PageController extends Controller {
         });
 
         $tripUrl = $this->urlGenerator->linkToRoute('teamtrip.page.trip', ['uuid' => $uuid]);
-        $shareSavedUrl = $tripUrl . '?' . http_build_query(['shareStatus' => 'saved']) . '#shares';
-        $shareRemovedUrl = $tripUrl . '?' . http_build_query(['shareStatus' => 'removed']) . '#shares';
+        $settingsUrl = $tripUrl . '?' . http_build_query(['screen' => 'settings']);
+        $noticeUrl = $page === 'settings' ? $settingsUrl : $tripUrl;
+        $noticeUrl .= (str_contains($noticeUrl, '?') ? '&' : '?');
+        $shareSavedUrl = $noticeUrl . http_build_query(['shareStatus' => 'saved']) . '#shares';
+        $shareRemovedUrl = $noticeUrl . http_build_query(['shareStatus' => 'removed']) . '#shares';
         $shareApiUrl = $this->urlGenerator->linkToOCSRouteAbsolute('teamtrip.api.addShare', ['uuid' => $uuid]);
         $shares = array_map(function (array $share) use ($uuid): array {
             $userId = (string)$share['userId'];
@@ -182,7 +229,7 @@ class PageController extends Controller {
             $shareStatus = '';
         }
 
-        return new TemplateResponse('teamtrip', 'trip', [
+        return [
             'uuid' => $uuid,
             'title' => (string)$row['title'],
             'owner' => (string)$row['owner_uid'],
@@ -199,6 +246,13 @@ class PageController extends Controller {
             'shareSavedUrl' => $shareSavedUrl,
             'shareRemovedUrl' => $shareRemovedUrl,
             'backUrl' => $this->urlGenerator->linkToRoute('teamtrip.page.index'),
-        ]);
+            'snapshotJson' => (string)$row['snapshot'],
+            'canManage' => $role === 'owner' || $role === 'edit',
+            'isOwner' => $role === 'owner',
+            'putApiUrl' => $this->urlGenerator->linkToOCSRouteAbsolute('teamtrip.api.putTrip', ['uuid' => $uuid]),
+            'deleteApiUrl' => $this->urlGenerator->linkToOCSRouteAbsolute('teamtrip.api.deleteTrip', ['uuid' => $uuid]),
+            'tripUrl' => $tripUrl,
+            'settingsUrl' => $settingsUrl,
+        ];
     }
 }
